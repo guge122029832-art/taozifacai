@@ -1,0 +1,21 @@
+{
+  "name": "期权组合策略工作台",
+  "short_name": "期权组合",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b1021",
+  "theme_color": "#0b1021",
+  "description": "加载经典期权组合，输入价格/日期，生成收益曲线与关键指标的专业工具",
+  "icons": [
+    {
+      "src": "https://dummyimage.com/192x192/7c3aed/ffffff&text=Options",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://dummyimage.com/512x512/7c3aed/ffffff&text=Options",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>期权组合策略工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b1021" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="https://dummyimage.com/192x192/7c3aed/ffffff&text=Options">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">面向专业交易员</p>
+        <h1>期权组合策略工作台</h1>
+        <p class="subtext">快速加载经典期权组合，输入价格与到期日，生成收益曲线、最大盈利 / 亏损与关键点评估。</p>
+        <div class="tags">
+          <span>预设策略库</span>
+          <span>自定义腿</span>
+          <span>盈亏曲线 & 关键点</span>
+        </div>
+      </div>
+      <div class="hero-card">
+        <p class="hero-label">交易备忘</p>
+        <ul>
+          <li>所有价格均为到期时标的价格假设</li>
+          <li>多腿策略可加载后微调行权价 / 权利金</li>
+          <li>图表覆盖当前价格 ±40% 区间，可自行调整</li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">输入</p>
+            <h2>基础参数</h2>
+          </div>
+          <button id="resetBtn" class="ghost">重置</button>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>当前标的价格</span>
+            <div class="input-wrap">
+              <span class="prefix">￥</span>
+              <input id="spotInput" type="number" min="0" value="100" step="0.01" />
+            </div>
+          </label>
+          <label class="field">
+            <span>到期日</span>
+            <input id="expiryInput" type="date" />
+          </label>
+          <label class="field">
+            <span>价格区间（±%）</span>
+            <input id="rangeInput" type="number" min="5" max="90" value="40" step="5" />
+          </label>
+          <label class="field">
+            <span>策略备注</span>
+            <input id="noteInput" type="text" placeholder="如：月度对冲，滚动调整" />
+          </label>
+        </div>
+
+        <div class="strategy-bar">
+          <div class="strategy-select">
+            <span class="label">分类</span>
+            <select id="categoryFilter"></select>
+            <span class="label">加载预设组合</span>
+            <select id="presetSelect"></select>
+            <button id="loadPreset" class="primary">载入组合</button>
+          </div>
+          <button id="addLeg" class="secondary">添加腿</button>
+        </div>
+
+
+        <div class="legs-table" id="legsTable"></div>
+        <div class="actions">
+          <button id="plotBtn" class="primary">绘制收益曲线</button>
+          <p class="hint">可在表格中调整行权价、权利金与数量；多腿支持正负数量表达规模。</p>
+        </div>
+
+        <div class="api-card">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">公开行情</p>
+              <h2>Deribit 期权快照</h2>
+            </div>
+            <button id="fetchQuote" class="secondary">获取行情</button>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>合约代码</span>
+              <input id="instrumentInput" type="text" placeholder="如 BTC-28MAR25-60000-C" />
+            </label>
+            <label class="field">
+              <span>基础货币</span>
+              <select id="currencySelect">
+                <option value="BTC">BTC</option>
+                <option value="ETH">ETH</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">仅用 Deribit 公共 API，无需密钥；可在 Deribit 官网查看合约列表。</p>
+          <div id="quoteBox" class="quote-box">
+            <div class="quote-row"><span>标的价格</span><strong id="quoteUnderlying">-</strong></div>
+            <div class="quote-row"><span>最新价</span><strong id="quoteLast">-</strong></div>
+            <div class="quote-row"><span>买一 / 卖一</span><strong id="quoteBidAsk">-</strong></div>
+            <div class="quote-row"><span>隐含波动率</span><strong id="quoteIv">-</strong></div>
+            <div class="quote-row"><span>更新</span><strong id="quoteTs">-</strong></div>
+            <div class="quote-row muted" id="quoteStatus">等待查询</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">结果</p>
+            <h2>收益曲线与关键指标</h2>
+          </div>
+          <p id="noteDisplay" class="muted"></p>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <p class="label">最大盈利</p>
+            <h3 id="maxProfit">-</h3>
+          </div>
+          <div class="metric">
+            <p class="label">最大亏损</p>
+            <h3 id="maxLoss">-</h3>
+          </div>
+          <div class="metric">
+            <p class="label">盈亏平衡点</p>
+            <h3 id="breakevens">-</h3>
+          </div>
+          <div class="metric">
+            <p class="label">策略性格</p>
+            <h3 id="profile">-</h3>
+          </div>
+        </div>
+
+        <div class="badges">
+          <div class="badge">
+            <span>净权利金</span>
+            <strong id="netPremium">-</strong>
+          </div>
+          <div class="badge">
+            <span>腿数量</span>
+            <strong id="legsCount">-</strong>
+          </div>
+          <div class="badge warning" id="riskBadge">
+            <span>风险提示</span>
+            <strong id="riskText">-</strong>
+          </div>
+        </div>
+
+        <canvas id="pnlChart" height="120"></canvas>
+
+      </section>
+
+      <section class="panel full">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">学习小抄</p>
+            <h2>常见期权组合与适用情况</h2>
+          </div>
+        </div>
+        <div id="library" class="library"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
